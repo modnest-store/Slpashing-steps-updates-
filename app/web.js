@@ -1,5 +1,5 @@
 // Browser version: provides what the Android app's native side provides, backed by IndexedDB.
-(()=>{const rows=new Map();let db,tok='',tokEnd=0;
+(()=>{const rows=new Map();let db,pic,mob,tok='',tokEnd=0;
 // Google's own sign-in window. It returns straight to this page, so it also works where Safari blocks Firebase's in-between page.
 const askGoogle=(client,scope,o)=>new Promise((ok,no)=>{const err=c=>no(Object.assign(new Error(c),{code:c}));if(!window.google?.accounts?.oauth2){loadGoogle();return err('google-not-loaded')}
 google.accounts.oauth2.initTokenClient({client_id:client,scope,...o,callback:r=>r.error?err(r.error):ok(r.access_token),error_callback:e=>err(e.type||'unknown')}).requestAccessToken()});
@@ -23,12 +23,17 @@ const name=`splashing-steps-backup-${day()}.json`,id=await find(`name='${name}' 
 const body=this.backupFile(),r=await call(`upload/drive/v3/files/${id}?uploadType=media&fields=size`,{method:'PATCH',headers:J,body});if(+r.size!==new Blob([body]).size)throw new Error('size');
 localStorage['drive:'+u.email]=day();backupDone(true)}
 catch(e){console.warn('drive',step,e);if(/popup_closed|access_denied/.test(e.code))return;say(e.code==='popup_failed_to_open'?'The browser blocked the Google window. Allow pop-ups for this site, then try again.':/accessNotConfigured|SERVICE_DISABLED/.test(step)?'Google Drive is not switched on for this app yet.':/insufficient/i.test(step)?'Tick the Google Drive box in the Google window, then try again.':e.code==='auth/user-mismatch'?'Choose the same Google account you signed in with.':'Backup was not saved. Check the internet and try again.');if(/insufficient/i.test(step))tok=''}},
+// Phones: the share sheet takes the picture alone. iPhone drops the picture when text is sent with it.
+async sendPic(){const say=window.pageNote;if(mob)return navigator.share({files:[pic]}).catch(e=>{if(e.name!=='AbortError'){console.warn(e);say('The picture could not be shared. Press and hold the picture to copy it.')}});
+try{await navigator.clipboard.write([new ClipboardItem({'image/png':pic})]);say('QR picture copied. Press Ctrl+V in the chat.')}catch(e){console.warn(e);say('The picture could not be copied. Right-click the picture and choose Copy image.')}},
 backupFile(){const o={app:'zumba-class',v:1,date:day(),config:{},members:[],payments:[],attendance:[]};for(const[k,v]of rows){if(k[0]==='_')continue;const i=k.indexOf('/');if(k.startsWith('config/'))o.config=JSON.parse(v);else o[k.slice(0,i)].push([k.slice(i+1),JSON.parse(v)])}
 return JSON.stringify(o)},
 downloadBackup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([this.backupFile()],{type:'application/json'}));a.download=`splashing-steps-backup-${day()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},
 // A web page cannot attach a picture to WhatsApp, so the QR picture is copied for the person to paste.
-async shareQr(phone,text,png,link){let ok=false;try{const b=Uint8Array.from(atob(png),c=>c.charCodeAt(0));await navigator.clipboard.write([new ClipboardItem({'image/png':new Blob([b],{type:'image/png'})})]);ok=true}catch(e){console.warn(e)}
-window.pageNote?.(ok?'QR picture copied. In the WhatsApp chat, press Ctrl+V to add it, then Send.':'The QR picture could not be copied. The message has the UPI ID.');if(!window.open(link,'_blank','noopener')){}},
+async shareQr(phone,text,png,link){pic=new File([Uint8Array.from(atob(png),c=>c.charCodeAt(0))],'Fees-QR.png',{type:'image/png'});const ua=navigator.userAgent;
+// An iPad calls itself a Macintosh, but it has a touch screen.
+mob=(/iPhone|iPad|iPod|Android/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)&&!!navigator.canShare?.({files:[pic]});
+window.pageSend(link,URL.createObjectURL(pic),mob);if(!mob)this.sendPic()},
 googleIn(client){askGoogle(client,'openid email profile',{prompt:'select_account'}).then(t=>firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(null,t))).then(()=>window.googleDone()).catch(e=>{
 console.warn('sign-in',e);googleFail(/popup_closed|access_denied/.test(e.code)?'cancel':e.code==='popup_failed_to_open'?'popup':'error',e.code||e.message)})},
 googleOut(){}};
