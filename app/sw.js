@@ -1,5 +1,5 @@
 // Opens without internet; always prefers the newest version when online.
-const V='ss-3f730400bec2',F=["./", "firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js", "icon-192.png", "icon-512.png", "manifest.webmanifest", "web.js"];
+const V='ss-b03a6439f1b9',F=["./", "firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js", "icon-192.png", "icon-512.png", "manifest.webmanifest", "web.js"];
 addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('ss-')&&x!==V).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||!u.href.startsWith(registration.scope))return;

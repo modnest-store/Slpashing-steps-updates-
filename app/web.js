@@ -1,5 +1,5 @@
 // Browser version: provides what the Android app's native side provides, backed by IndexedDB.
-(()=>{const rows=new Map();let db;
+(()=>{const rows=new Map();let db,tok='',tokEnd=0;
 const store=f=>new Promise((ok,no)=>{const t=db.transaction('docs','readwrite');f(t.objectStore('docs'));t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)}).catch(e=>{console.error(e);window.saveFailed?.()});
 const day=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 window.Native={web:true,
@@ -7,9 +7,20 @@ load:()=>JSON.stringify([...rows]),
 put(j){const a=JSON.parse(j);a.forEach(([k,v])=>rows.set(k,v));store(s=>a.forEach(([k,v])=>s.put(v,k)));return true},
 remove(j){const a=JSON.parse(j);a.forEach(k=>rows.delete(k));store(s=>a.forEach(k=>s.delete(k)));return true},
 reset(){rows.clear();store(s=>s.clear());return true},
-checkUpdate(){},installUpdate(){},backupState:()=>'{}',
-setupDrive(){const o={app:'zumba-class',v:1,date:day(),config:{},members:[],payments:[],attendance:[]};for(const[k,v]of rows){if(k[0]==='_')continue;const i=k.indexOf('/');if(k.startsWith('config/'))o.config=JSON.parse(v);else o[k.slice(0,i)].push([k.slice(i+1),JSON.parse(v)])}
-const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download=`splashing-steps-backup-${day()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},
+checkUpdate(){},installUpdate(){},backupState:()=>{try{return JSON.stringify({last:localStorage['drive:'+(firebase.auth().currentUser?.email||'')]||''})}catch{return'{}'}},
+// Saves one file a day in the owner's own Google Drive. The permission covers only files this app made.
+async setupDrive(){const u=firebase.auth().currentUser;if(!u)return pageNote('Sign in with Google first.');const SC='https://www.googleapis.com/auth/drive.file',say=window.pageNote;let step='';
+try{if(!tok||Date.now()>tokEnd){const p=new firebase.auth.GoogleAuthProvider();p.addScope(SC);p.setCustomParameters({login_hint:u.email});const r=await u.reauthenticateWithPopup(p);tok=r.credential.accessToken;tokEnd=Date.now()+3e6}
+say('Saving to Google Drive…');const call=async(url,o={})=>{const r=await fetch('https://www.googleapis.com/'+url,{...o,headers:{authorization:'Bearer '+tok,...o.headers}});const j=await r.json().catch(()=>({}));if(!r.ok){if(r.status===401)tok='';step=j.error?.errors?.[0]?.reason||j.error?.status||String(r.status);throw new Error(step)}return j};
+const find=q=>call('drive/v3/files?fields=files(id)&q='+encodeURIComponent(q+' and trashed=false')).then(r=>r.files[0]?.id),J={'content-type':'application/json'},F='application/vnd.google-apps.folder';
+const dir=await find(`name='Splashing Steps backup' and mimeType='${F}'`)||(await call('drive/v3/files',{method:'POST',headers:J,body:JSON.stringify({name:'Splashing Steps backup',mimeType:F})})).id;
+const name=`splashing-steps-backup-${day()}.json`,id=await find(`name='${name}' and '${dir}' in parents`)||(await call('drive/v3/files',{method:'POST',headers:J,body:JSON.stringify({name,parents:[dir],mimeType:'application/json'})})).id;
+const body=this.backupFile(),r=await call(`upload/drive/v3/files/${id}?uploadType=media&fields=size`,{method:'PATCH',headers:J,body});if(+r.size!==new Blob([body]).size)throw new Error('size');
+localStorage['drive:'+u.email]=day();backupDone(true)}
+catch(e){console.warn('drive',step,e);if(/popup-closed|cancelled-popup/.test(e.code))return;say(e.code==='auth/popup-blocked'?'The browser blocked the Google window. Allow pop-ups for this site, then try again.':/accessNotConfigured|SERVICE_DISABLED/.test(step)?'Google Drive is not switched on for this app yet.':/insufficient/i.test(step)?'Tick the Google Drive box in the Google window, then try again.':e.code==='auth/user-mismatch'?'Choose the same Google account you signed in with.':'Backup was not saved. Check the internet and try again.');if(/insufficient/i.test(step))tok=''}},
+backupFile(){const o={app:'zumba-class',v:1,date:day(),config:{},members:[],payments:[],attendance:[]};for(const[k,v]of rows){if(k[0]==='_')continue;const i=k.indexOf('/');if(k.startsWith('config/'))o.config=JSON.parse(v);else o[k.slice(0,i)].push([k.slice(i+1),JSON.parse(v)])}
+return JSON.stringify(o)},
+downloadBackup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([this.backupFile()],{type:'application/json'}));a.download=`splashing-steps-backup-${day()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},
 // A web page cannot attach a picture to WhatsApp, so the QR picture is copied for the person to paste.
 async shareQr(phone,text,png,link){let ok=false;try{const b=Uint8Array.from(atob(png),c=>c.charCodeAt(0));await navigator.clipboard.write([new ClipboardItem({'image/png':new Blob([b],{type:'image/png'})})]);ok=true}catch(e){console.warn(e)}
 window.pageNote?.(ok?'QR picture copied. In the WhatsApp chat, press Ctrl+V to add it, then Send.':'The QR picture could not be copied. The message has the UPI ID.');if(!window.open(link,'_blank','noopener')){}},
