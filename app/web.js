@@ -30,10 +30,10 @@ backupFile(){const o={app:'zumba-class',v:1,date:day(),config:{},members:[],paym
 return JSON.stringify(o)},
 downloadBackup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([this.backupFile()],{type:'application/json'}));a.download=`splashing-steps-backup-${day()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},
 // A web page cannot attach a picture to WhatsApp, so the QR picture is copied for the person to paste.
-async shareQr(phone,text,png,link){pic=new File([Uint8Array.from(atob(png),c=>c.charCodeAt(0))],'Fees-QR.png',{type:'image/png'});const ua=navigator.userAgent;
+async shareQr(phone,text,png,link,name){pic=new File([Uint8Array.from(atob(png),c=>c.charCodeAt(0))],'Fees-QR.png',{type:'image/png'});mob=this.phone();
+window.pageSend(link,URL.createObjectURL(pic),mob,name);this.sendPic()},
 // An iPad calls itself a Macintosh, but it has a touch screen.
-mob=(/iPhone|iPad|iPod|Android/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)&&!!navigator.canShare?.({files:[pic]});
-window.pageSend(link,URL.createObjectURL(pic),mob);if(!mob)this.sendPic()},
+phone(){const ua=navigator.userAgent;return(/iPhone|iPad|iPod|Android/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)&&!!navigator.canShare?.({files:[new File(['x'],'a.png',{type:'image/png'})]})},
 googleIn(client){askGoogle(client,'openid email profile',{prompt:'select_account'}).then(t=>firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(null,t))).then(()=>window.googleDone()).catch(e=>{
 console.warn('sign-in',e);googleFail(/popup_closed|access_denied/.test(e.code)?'cancel':e.code==='popup_failed_to_open'?'popup':'error',e.code||e.message)})},
 googleOut(){}};
