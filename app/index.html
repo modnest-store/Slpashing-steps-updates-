@@ -1,4 +1,8 @@
-<!doctype html><html lang="en"><head><title>Splashing Steps</title><meta name="robots" content="noindex"><meta name="theme-color" content="#ffdd00"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>[hidden]{display:none!important}</style>
+<!doctype html><html lang="en"><head><title>Splashing Steps</title><meta name="robots" content="noindex"><meta name="theme-color" content="#ffdd00"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>[hidden]{display:none!important}
+.top{grid-template-columns:auto minmax(0,auto) auto}#net:before{content:"";display:inline-block;width:13px;height:13px;border-radius:50%;background:#12a150;border:2px solid #111;vertical-align:-2px}
+.top #net.ok,.top #net.busy{font-size:0;line-height:0;grid-column:3;grid-row:1/span 2;align-self:center}.top:has(#net.ok,#net.busy) h1{align-self:center;grid-row:1/span 2}
+#net.busy:before{background:#fff;animation:blink 1s ease-in-out infinite}#net.off:before{background:#e5342b;margin-right:6px}@keyframes blink{50%{opacity:.35}}
+</style>
 <style>
 :root{color-scheme:dark;--bg:#0d0d0d;--ink:#fffbe8;--soft:#bdb59b;--line:#3a3629;--tint:#1d1b14;--pink:#ffdd00;--band:#ffdd00;--on:#111;--sun:#fffbe8;--ok:#7fe3a6;--bad:#ff9382}
 *{box-sizing:border-box;min-width:0}
@@ -2623,7 +2627,7 @@ const enq=ops=>['_sync/outbox',[...box(),...ops.map(o=>({...o,n:nid()+Math.rando
 const put=w=>{const on=!!acct(),out=[],rows=[];for(let[k,v,patch]of w){if(k==='config/main')v={...v,...(v.join||T.get(k)?.join?{join:v.join||T.get(k).join}:{}),allb:[...new Set([...(T.get(k)?.allb||[]),...(v.allb||[]),...(v.branches||BR)])]};
 if(on)out.push(...opsFor(k,v,patch,T.get(k)));rows.push([k,v])}
 raw(on?[...rows,enq(out)]:rows);sync();if(on)flush()};
-const net=()=>{const a=acct(),n=box().length,e=$('net');e.hidden=!a;e.classList.toggle('going',n>0&&navigator.onLine);if(a)e.textContent=!usr&&fa&&!navigator.onLine||!navigator.onLine?`Offline${n?', '+n+' to send':''}`:n?'Saving online…':!usr?'Signing in…':'Saved online'};
+const net=()=>{const a=acct(),n=box().length,e=$('net');e.hidden=!a;e.className=!a?'':!navigator.onLine?'off':n||!usr?'busy':'ok';if(a)e.title=e.classList.toggle('going',n>0&&navigator.onLine);if(a)e.textContent=!usr&&fa&&!navigator.onLine||!navigator.onLine?`Offline${n?', '+n+' to send':''}`:n?'Saving online…':!usr?'Signing in…':'Saved online'};
 const flush=async()=>{net();if(flushing||!fs||!usr||!acct()||!box().length)return;flushing=true;
 try{while(usr&&acct()&&box().length){const ops=box().slice(0,200),b=fs.batch(),send=(t,o)=>{const d={...o.d,u:firebase.firestore.FieldValue.serverTimestamp()};o.full?t.set(fs.doc(o.p),d):t.set(fs.doc(o.p),d,{merge:true})};
 let done=ops;ops.forEach(o=>send(b,o));
@@ -2695,7 +2699,7 @@ gin(){if(!fa)return note('Online sign-in is not available.');if(!N.googleIn)retu
 async claim(){if(!joinAs||busy)return;busy=true;try{await fs.doc('meta/owner').set({email:usr.email.toLowerCase(),at:firebase.firestore.FieldValue.serverTimestamp()});begin('owner');upload(true);go2();note('The class is online. You are the owner.')}catch(e){console.warn(e);note(e.code==='permission-denied'?'Not allowed. Another account may already be the owner.':'Could not connect. Try again.')}finally{busy=false}},
 async nojoin(){joinAs=null;$('dlg').close();try{await fa.signOut()}catch{}N.googleOut?.()},
 joinnew(){joinNow(false)},joinadd(){joinNow(true)},
-async gout(){if(box().length){flush();return note('Some changes are not online yet. Turn on the internet, wait for “Saved online”, then sign out.')}await leave('Signed out. Your data is safe online.')},
+async gout(){if(box().length){flush();return note('Some changes are not online yet. Turn on the internet, wait for the green dot, then sign out.')}await leave('Signed out. Your data is safe online.')},
 async unstaff(i){try{await fs.doc('staff/'+i).delete();note('Access removed.')}catch{note('Could not remove. Check the internet.')}}});
 const drawJoins=()=>{const n=acct()?waiting().length:0;$('jcard').innerHTML=n?`<div class="empty hot" style="margin-bottom:26px"><h2>${n} new ${n===1?'person wants':'people want'} to join</h2><button class="pri" data-a="joins">See and approve</button></div>`:'';const d=$('jdot');d.hidden=!n;d.textContent=n;$('bell').hidden=$('jbtn').hidden=!acct()};
 const joinList=()=>{const l=waiting();if(!l.length){open=null;$('dlg').close();return}prev='';dlg('New joining requests',l.map(j=>{const d=S.mem.find(m=>m.phone===j.phone);return `<div class="row"><div class="who" style="cursor:default"><b>${h(j.name)}</b><small>${h(j.phone)} · ${h(j.branch)}${j.batch?' · '+h(j.batch):''} · ${pn(j.plan)}</small>${d?`<br><small class="late">${h(d.name)} already uses this number</small>`:''}</div><div class="acts"><button data-a="jdrop" data-sure data-id="${h(j.id)}">Remove</button><button class="pri" data-a="jok" data-id="${h(j.id)}">Approve</button></div></div>`}).join(''));open='!joins'};
