@@ -2686,8 +2686,8 @@ const joinNow=add=>{const r=joinAs;if(!r||!usr)return;try{if(!add)wipe();begin(r
 Object.assign(A,{dl(){N.downloadBackup()},
 joins(){joinList()},bell(){if(waiting().length)return joinList();open=null;prev='';dlg('New joining requests','<p style="margin-bottom:14px">No one is waiting. When someone fills in the joining form, they appear here.</p><button data-a="jqr">Show the joining QR</button>')},
 async jqr(){if(!can())return;if(!acct())return note('Sign in with Google first.');
-if(staffed())return S.cfg.join?joinQr(acct().branch):note('Ask the owner to open Joining QR once.');if(await jpage(S.cfg.join||jcode()))joinQr(br)},
-async jnew(){const o=S.cfg.join;if(!await jpage(jcode()))return;fs.doc('joinpages/'+o).delete().catch(e=>{console.warn(e);note('The old QR could not be stopped. Tap Make a new QR again.')});joinQr(br);note('New QR made.')},
+if(staffed())return S.cfg.join?joinQr(acct().branch):note('Ask the owner to open Joining QR once.');if(await jpage(S.cfg.join||jcode()))joinQr('')},
+async jnew(){const o=S.cfg.join;if(!await jpage(jcode()))return;fs.doc('joinpages/'+o).delete().catch(e=>{console.warn(e);note('The old QR could not be stopped. Tap Make a new QR again.')});joinQr('');note('New QR made.')},
 async jok(i){const j=joins.find(x=>x.id===i);if(!j||!can())return;const d=iso(new Date(j.at)),o={name:String(j.name).slice(0,80),phone:j.phone,alt:j.alt||'',batch:j.batch||'',branch:j.branch,plan:plans().includes(j.plan)?j.plan:plans()[0]||1,joined:d,due:d,addr:j.addr||'',note:'',active:true,at:Date.now()};
 if(await save(()=>db.doc('members/'+i).set(o))){fs.doc('joins/'+i).delete().catch(e=>console.warn(e));note(o.name+' added.');drawJoins();fee({...o,id:i})}},
 async jdrop(i){try{await fs.doc('joins/'+i).delete();note('Removed.')}catch(e){console.warn(e);note('Could not remove. Check the internet.')}},
